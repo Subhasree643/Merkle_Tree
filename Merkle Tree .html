@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Merkle Tree Blockchain Verification Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0F1622;
+    --panel:#16202F;
+    --panel-alt:#1B2739;
+    --panel-raised:#202E42;
+    --ink:#E8EDF5;
+    --muted:#8DA0B8;
+    --muted-2:#5E7288;
+    --border:#28374C;
+    --border-soft:#1F2C3F;
+    --cyan:#3AD9C4;
+    --amber:#E8A63D;
+    --red:#EF5766;
+    --green:#3FDD8B;
+    --indigo:#8B93F7;
+    --font-display:'Space Grotesk', system-ui, sans-serif;
+    --font-mono:'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 10% -10%, #16233650 0%, transparent 60%),
+      radial-gradient(1000px 500px at 100% 0%, #12304a30 0%, transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--font-display);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  ::selection{ background:var(--indigo); color:#0F1622; }
+  a{ color:var(--cyan); }
+  button{
+    font-family:var(--font-display);
+    cursor:pointer;
+    border:1px solid var(--border);
+    background:var(--panel-alt);
+    color:var(--ink);
+    border-radius:7px;
+    padding:9px 14px;
+    font-size:13.5px;
+    font-weight:500;
+    transition:border-color .15s ease, background .15s ease, transform .1s ease;
+  }
+  button:hover:not(:disabled){ border-color:var(--cyan); background:#20334420; }
+  button:active:not(:disabled){ transform:translateY(1px); }
+  button:disabled{ opacity:.38; cursor:not-allowed; }
+  button:focus-visible, select:focus-visible, input:focus-visible, [tabindex]:focus-visible{
+    outline:2px solid var(--cyan); outline-offset:2px;
+  }
+  button.primary{ background:linear-gradient(180deg, #38C9B5, #2AA895); color:#08201C; border-color:transparent; font-weight:600; }
+  button.primary:hover:not(:disabled){ filter:brightness(1.08); }
+  button.danger{ background:linear-gradient(180deg,#E6616F,#CB4453); color:#2A0508; border-color:transparent; font-weight:600; }
+  button.danger:hover:not(:disabled){ filter:brightness(1.08); }
+  button.ghost{ background:transparent; }
+  input[type="text"], select, textarea{
+    font-family:var(--font-mono);
+    background:#0D1420;
+    border:1px solid var(--border);
+    color:var(--ink);
+    border-radius:6px;
+    padding:8px 10px;
+    font-size:13px;
+  }
+
+  .wrap{ max-width:1180px; margin:0 auto; padding:28px 22px 90px; }
+
+  /* ---------- Header ---------- */
+  header.top{
+    display:flex; align-items:flex-start; justify-content:space-between; gap:24px;
+    padding-bottom:22px; border-bottom:1px solid var(--border-soft); margin-bottom:26px;
+    flex-wrap:wrap;
+  }
+  .brand{ display:flex; gap:14px; align-items:flex-start; }
+  .brand-mark{
+    width:44px; height:44px; flex:none; border-radius:9px;
+    background:
+      linear-gradient(160deg, #1C2A3D, #101826);
+    border:1px solid var(--border);
+    position:relative; overflow:hidden;
+  }
+  .brand-mark svg{ position:absolute; inset:0; }
+  h1{ font-size:26px; margin:0 0 4px; font-weight:700; letter-spacing:-0.01em; }
+  .subtitle{ color:var(--muted); font-size:14px; max-width:520px; margin:0; }
+  .header-actions{ display:flex; gap:8px; flex-wrap:wrap; }
+
+  /* ---------- Dashboard stats ---------- */
+  .stats-strip{
+    display:grid; grid-template-columns:repeat(6,1fr); gap:1px;
+    background:var(--border-soft); border:1px solid var(--border-soft); border-radius:10px;
+    overflow:hidden; margin-bottom:28px;
+  }
+  .stat-cell{ background:var(--panel); padding:13px 14px; }
+  .stat-cell .k{ font-size:10.5px; color:var(--muted-2); text-transform:uppercase; letter-spacing:.06em; margin-bottom:5px; }
+  .stat-cell .v{ font-family:var(--font-mono); font-size:16px; font-weight:600; }
+  .stat-cell .v.ok{ color:var(--green); }
+  .stat-cell .v.bad{ color:var(--red); }
+  @media (max-width:820px){ .stats-strip{ grid-template-columns:repeat(3,1fr);} }
+  @media (max-width:480px){ .stats-strip{ grid-template-columns:repeat(2,1fr);} }
+
+  /* ---------- Section shell ---------- */
+  section.panel{
+    background:var(--panel);
+    border:1px solid var(--border-soft);
+    border-radius:12px;
+    padding:22px;
+    margin-bottom:22px;
+    scroll-margin-top:20px;
+  }
+  section.panel.pulse{ animation:pulseOutline 1.1s ease; }
+  @keyframes pulseOutline{ 0%{ box-shadow:0 0 0 0 rgba(58,217,196,.55);} 100%{ box-shadow:0 0 0 14px rgba(58,217,196,0);} }
+  .panel-head{ display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:16px; flex-wrap:wrap; }
+  .panel-title{ font-size:16px; font-weight:600; margin:0; display:flex; align-items:center; gap:9px; }
+  .panel-title .idx{ font-family:var(--font-mono); font-size:12px; color:var(--muted-2); border:1px solid var(--border); border-radius:5px; padding:2px 6px; }
+  .panel-desc{ color:var(--muted); font-size:13px; margin:-8px 0 16px; max-width:640px; }
+
+  /* ---------- Ledger table ---------- */
+  table.ledger{ width:100%; border-collapse:collapse; }
+  table.ledger thead th{
+    text-align:left; font-size:11px; color:var(--muted-2); text-transform:uppercase; letter-spacing:.06em;
+    padding:0 10px 8px; border-bottom:1px solid var(--border);
+  }
+  table.ledger tbody tr{ border-bottom:1px solid var(--border-soft); }
+  table.ledger tbody tr.changed-row{ background:rgba(239,87,102,0.08); }
+  table.ledger td{ padding:10px; vertical-align:top; }
+  td.col-id{ font-family:var(--font-mono); color:var(--cyan); font-size:13px; white-space:nowrap; }
+  td.col-data input{ width:100%; }
+  td.col-hash{ font-family:var(--font-mono); font-size:12px; color:var(--muted); white-space:nowrap; }
+  td.col-hash button{ padding:3px 7px; font-size:11px; margin-left:6px; }
+  td.col-action{ white-space:nowrap; }
+  td.col-action button{ padding:5px 9px; font-size:12px; margin-right:6px; }
+  .row-flag{ font-size:10.5px; color:var(--amber); font-family:var(--font-mono); margin-top:4px; }
+  .table-scroll{ overflow-x:auto; }
+  .ledger-toolbar{ display:flex; gap:8px; margin-top:16px; flex-wrap:wrap; }
+  .empty-note{ color:var(--muted); font-size:13.5px; padding:18px 4px; text-align:center; border:1px dashed var(--border); border-radius:8px; }
+  .inline-error{ color:var(--red); font-size:12.5px; margin-top:8px; }
+
+  /* ---------- Tree panel ---------- */
+  .tree-shell{
+    background:
+      linear-gradient(var(--panel-alt), var(--panel-alt)) padding-box,
+      repeating-linear-gradient(0deg, transparent 0 27px, #24344a22 27px 28px);
+    border:1px solid var(--border); border-radius:10px; overflow-x:auto; overflow-y:hidden;
+    padding:8px 4px;
+  }
+  .tree-shell.empty{ display:flex; align-items:center; justify-content:center; min-height:160px; color:var(--muted); font-size:13.5px; }
+  svg.tree-svg{ display:block; }
+  .node-rect{ fill:var(--panel-raised); stroke:var(--border); stroke-width:1.4; transition:stroke .25s ease, fill .25s ease; }
+  .node-rect.leaf{ fill:#182335; }
+  .node-rect.root{ fill:#1D2A1F; }
+  .node-rect.hl-current{ stroke:var(--cyan); stroke-width:2.2; }
+  .node-rect.hl-changed{ stroke:var(--red); stroke-width:2.4; fill:#2A1418; }
+  .node-rect.hl-proof{ stroke:var(--indigo); stroke-width:2.2; fill:#1A1D3A; }
+  .node-rect.hl-sibling{ stroke:var(--indigo); stroke-width:1.6; stroke-dasharray:4 3; }
+  .node-rect.hl-dim{ opacity:.32; }
+  .node-label-type{ font-family:var(--font-mono); font-size:9px; fill:var(--muted-2); letter-spacing:.04em; }
+  .node-label-hash{ font-family:var(--font-mono); font-size:11px; fill:var(--ink); font-weight:500; }
+  .node-label-hash.changed{ fill:var(--red); }
+  .node-label-tx{ font-family:var(--font-mono); font-size:9.5px; fill:var(--cyan); }
+  .edge-line{ stroke:var(--border); stroke-width:1.4; fill:none; transition:stroke .25s ease, stroke-width .25s ease; }
+  .edge-line.hl-current{ stroke:var(--cyan); stroke-width:2; }
+  .edge-line.hl-changed{ stroke:var(--red); stroke-width:2.2; }
+  .edge-line.hl-proof{ stroke:var(--indigo); stroke-width:2; }
+  .dup-badge{ font-family:var(--font-mono); font-size:8.5px; fill:var(--amber); }
+  .level-label{ font-family:var(--font-mono); font-size:10px; fill:var(--muted-2); }
+  .node-hit{ cursor:pointer; }
+
+  /* ---------- Controls dock ---------- */
+  .sim-dock{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:16px; }
+  .sim-step-label{ font-family:var(--font-mono); font-size:12.5px; color:var(--cyan); margin-top:12px; min-height:18px; }
+  .sim-progress{ height:4px; border-radius:2px; background:var(--border-soft); margin-top:8px; overflow:hidden; }
+  .sim-progress > i{ display:block; height:100%; background:var(--cyan); width:0%; transition:width .3s ease; }
+
+  /* ---------- Block header ---------- */
+  .block-card{
+    border:1px solid var(--amber); border-radius:10px; padding:18px 20px;
+    background:linear-gradient(180deg, #241c10, #16202F);
+    position:relative;
+  }
+  .block-card::before{
+    content:'BLOCK'; position:absolute; top:-10px; left:16px; background:var(--amber);
+    color:#241c10; font-family:var(--font-mono); font-size:10px; font-weight:600; padding:2px 8px; border-radius:4px; letter-spacing:.05em;
+  }
+  .block-grid{ display:grid; grid-template-columns:180px 1fr; gap:9px 14px; font-size:13px; margin-top:6px;}
+  .block-grid .k{ color:var(--muted); }
+  .block-grid .v{ font-family:var(--font-mono); word-break:break-all; }
+  .status-pill{ display:inline-flex; align-items:center; gap:6px; font-family:var(--font-mono); font-size:12px; padding:3px 10px; border-radius:20px; font-weight:600; }
+  .status-pill.valid{ background:rgba(63,221,139,.14); color:var(--green); border:1px solid rgba(63,221,139,.4); }
+  .status-pill.tampered{ background:rgba(239,87,102,.14); color:var(--red); border:1px solid rgba(239,87,102,.4); }
+
+  /* ---------- Comparison panel ---------- */
+  .compare-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:700px){ .compare-grid{ grid-template-columns:1fr; } }
+  .root-box{ border:1px solid var(--border); border-radius:8px; padding:12px 14px; background:var(--panel-alt); }
+  .root-box .k{ font-size:11px; color:var(--muted-2); text-transform:uppercase; letter-spacing:.05em; margin-bottom:6px; }
+  .root-box .v{ font-family:var(--font-mono); font-size:12.5px; word-break:break-all; }
+  .root-box.mismatch{ border-color:var(--red); }
+  .verdict{ margin-top:14px; padding:12px 14px; border-radius:8px; font-size:13.5px; }
+  .verdict.ok{ background:rgba(63,221,139,.1); border:1px solid rgba(63,221,139,.35); }
+  .verdict.bad{ background:rgba(239,87,102,.1); border:1px solid rgba(239,87,102,.35); }
+
+  /* ---------- Proof panel ---------- */
+  .proof-steps{ display:flex; flex-direction:column; gap:6px; font-family:var(--font-mono); font-size:12.5px; margin-top:10px; }
+  .proof-steps .step{ display:flex; gap:10px; align-items:center; padding:6px 10px; border:1px solid var(--border-soft); border-radius:6px; background:var(--panel-alt); flex-wrap:wrap; }
+  .proof-steps .tag{ color:var(--indigo); font-size:10.5px; text-transform:uppercase; }
+
+  /* ---------- Grids for explanation / math / comparison ---------- */
+  .steps-list{ counter-reset:steps; list-style:none; margin:0; padding:0; display:grid; gap:10px; }
+  .steps-list li{ display:flex; gap:12px; align-items:flex-start; font-size:13.5px; color:var(--ink); }
+  .steps-list li::before{ counter-increment:steps; content:counter(steps); flex:none; width:22px; height:22px; border-radius:50%; background:var(--panel-alt); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-family:var(--font-mono); font-size:11px; color:var(--cyan); }
+
+  details.math{ border:1px solid var(--border); border-radius:8px; padding:12px 16px; background:var(--panel-alt); }
+  details.math summary{ cursor:pointer; font-weight:600; font-size:13.5px; }
+  .formula{ font-family:var(--font-mono); background:#0D1420; border:1px solid var(--border-soft); border-radius:6px; padding:10px 12px; margin:10px 0; font-size:13px; }
+
+  .sys-compare{ display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:700px){ .sys-compare{ grid-template-columns:1fr; } }
+  .sys-col{ border:1px solid var(--border); border-radius:8px; padding:14px 16px; }
+  .sys-col h4{ margin:0 0 10px; font-size:13.5px; }
+  .sys-col.existing h4{ color:var(--muted); }
+  .sys-col.proposed h4{ color:var(--cyan); }
+  .sys-col ul{ margin:0; padding-left:18px; font-size:13px; color:var(--muted); display:flex; flex-direction:column; gap:6px; }
+
+  .result-box{ padding:16px 18px; border-radius:10px; font-size:14px; display:flex; flex-direction:column; gap:6px; font-family:var(--font-mono); }
+  .result-box.ok{ background:rgba(63,221,139,.08); border:1px solid rgba(63,221,139,.35); }
+  .result-box.bad{ background:rgba(239,87,102,.08); border:1px solid rgba(239,87,102,.35); }
+
+  .badge{ font-size:10.5px; font-family:var(--font-mono); padding:2px 7px; border-radius:5px; border:1px solid var(--border); color:var(--muted); }
+
+  footer.app-footer{ text-align:center; color:var(--muted-2); font-size:12px; margin-top:30px; }
+
+  .presentation-nav{
+    position:fixed; bottom:18px; left:50%; transform:translateX(-50%);
+    background:var(--panel-raised); border:1px solid var(--border); border-radius:30px;
+    padding:8px 10px; display:flex; gap:8px; align-items:center; z-index:50;
+    box-shadow:0 10px 30px rgba(0,0,0,.4);
+  }
+  .presentation-nav .label{ font-family:var(--font-mono); font-size:12px; color:var(--muted); padding:0 6px; }
+  body.presenting .hide-in-presentation{ display:none !important; }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:.001s !important; transition-duration:.001s !important; }
+  }
+
+  /* ---------- v2: contract / mempool / chain ---------- */
+  .form-grid{ display:grid; grid-template-columns:1fr 1.6fr 1.2fr; gap:10px; margin-bottom:12px; }
+  @media (max-width:820px){ .form-grid{ grid-template-columns:1fr; } }
+  .form-grid input{ width:100%; }
+  .form-row{ display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; margin-bottom:12px; }
+  .form-row label{ display:flex; flex-direction:column; gap:5px; font-size:12px; color:var(--muted); }
+  .form-row label.chk{ flex-direction:row; align-items:center; gap:7px; padding-bottom:9px; }
+  .form-row select{ min-width:190px; max-width:100%; }
+  .status-line{ font-size:13px; color:var(--muted); min-height:18px; margin-top:4px; word-break:break-word; }
+  .status-line.ok{ color:var(--green); } .status-line.bad{ color:var(--red); }
+  .fine{ font-size:11.5px; color:var(--muted-2); line-height:1.6; margin-top:10px; }
+  .chips{ display:flex; gap:7px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+  .chip-label{ font-size:12px; color:var(--muted-2); }
+  .chip{ padding:4px 10px; font-size:12px; border-radius:20px; }
+  .mono{ font-family:var(--font-mono); font-size:12px; } .muted{ color:var(--muted); }
+  .struck{ text-decoration:line-through; color:var(--muted-2); }
+  .state-ok{ color:var(--green); font-size:12px; } .state-bad{ color:var(--red); font-size:12px; } .state-warn{ color:var(--amber); font-size:12px; }
+  button.mini{ padding:2px 7px; font-size:11px; margin-left:4px; }
+  .pend-group{ border:1px solid var(--border-soft); border-radius:10px; padding:12px 14px; margin-bottom:14px; background:var(--panel-alt); }
+  .pend-head{ display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px; font-size:13.5px; }
+  .pend-table{ max-height:220px; overflow-y:auto; }
+  .chain-strip{ display:flex; align-items:stretch; overflow-x:auto; padding:10px 2px 14px; gap:0; }
+  .chain-link{ align-self:center; font-family:var(--font-mono); font-size:10.5px; color:var(--muted-2); padding:0 8px; white-space:nowrap; }
+  .chain-block{ flex:none; width:210px; text-align:left; padding:12px 13px; border-radius:10px; background:var(--panel-alt); border:1px solid var(--green); display:flex; flex-direction:column; gap:4px; }
+  .chain-block.tampered{ border-color:var(--red); background:#2A1418; }
+  .chain-block.broken{ border-color:var(--red); border-style:dashed; background:#251418; }
+  .chain-block.upstream{ border-color:var(--amber); }
+  .chain-block.selected{ box-shadow:0 0 0 2px var(--indigo); }
+  .cb-top{ display:flex; justify-content:space-between; align-items:center; font-family:var(--font-mono); font-size:10.5px; color:var(--muted); gap:6px; }
+  .cb-name{ font-weight:600; font-size:14px; } .cb-row{ font-family:var(--font-mono); font-size:11px; color:var(--muted); }
+  .chain-block .status-pill{ font-size:9px; padding:2px 6px; }
+  .status-pill.warn{ background:rgba(232,166,61,.14); color:var(--amber); border:1px solid rgba(232,166,61,.4); }
+  .fullhash{ margin-top:12px; padding:10px 12px; background:var(--panel-alt); border:1px solid var(--border); border-radius:8px; font-family:var(--font-mono); font-size:12.5px; word-break:break-all; }
+  .where{ font-size:13px; margin-bottom:8px; }
+  .node-hit.hidden, .edge-line.hidden{ opacity:.07; pointer-events:none; }
+  #blockCard{ margin-bottom:16px; }
+  td.mono, td .mono{ word-break:break-all; }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 44 44"><circle cx="22" cy="9" r="3.4" fill="#3AD9C4"/><circle cx="10" cy="30" r="3.4" fill="#8B93F7"/><circle cx="34" cy="30" r="3.4" fill="#8B93F7"/><line x1="22" y1="9" x2="10" y2="30" stroke="#3B4C66" stroke-width="1.3"/><line x1="22" y1="9" x2="34" y2="30" stroke="#3B4C66" stroke-width="1.3"/><line x1="10" y1="30" x2="34" y2="30" stroke="#3B4C66" stroke-width="1.3" stroke-dasharray="2 2"/></svg>
+      </div>
+      <div>
+        <h1>Merkle Tree Blockchain Verification Simulator</h1>
+        <p class="subtitle">Interactive visualization of transaction hashing, Merkle Tree construction and tamper detection.</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="stats-strip" aria-label="Dashboard statistics">
+    <div class="stat-cell"><div class="k">Blocks</div><div class="v" id="statBlocks">0</div></div>
+    <div class="stat-cell"><div class="k">Sealed Transactions</div><div class="v" id="statTx">0</div></div>
+    <div class="stat-cell"><div class="k">Pending (Mempool)</div><div class="v" id="statPending">0</div></div>
+    <div class="stat-cell"><div class="k">Hash Algorithm</div><div class="v" id="statAlgo">SHA-256</div></div>
+    <div class="stat-cell"><div class="k">Selected Block</div><div class="v" id="statSel">–</div></div>
+    <div class="stat-cell"><div class="k">Chain Status</div><div class="v" id="statChain">–</div></div>
+  </div>
+
+  <!-- 1. CONNECT -->
+  <section class="panel" id="sec-connect">
+    <div class="panel-head"><h2 class="panel-title"><span class="idx">1</span> Contract &amp; Fetch Transactions</h2></div>
+    <p class="panel-desc">Enter a Sepolia contract address and your Etherscan API key. The real transaction hashes of that contract are fetched into the mempool; sealing them creates one block. One API key works for every contract.</p>
+    <div class="form-grid">
+      <input type="text" id="inLabel" placeholder="Contract name (e.g. Bank Contract)" aria-label="Contract name">
+      <input type="text" id="inAddress" placeholder="Contract address (0x…)" aria-label="Contract address">
+      <input type="password" id="inKey" placeholder="Etherscan API key" aria-label="Etherscan API key" autocomplete="off">
+    </div>
+    <div class="form-row">
+      <label>Hash algorithm
+        <select id="algoSel"><option value="sha256">SHA-256</option><option value="keccak256">Keccak-256 (Ethereum)</option></select>
+      </label>
+    </div>
+    <div class="form-row">
+      <button id="btnFetch" class="primary">Fetch Transactions</button>
+      <button id="btnRefresh">↻ Refresh Contract</button>
+      <button id="btnRefreshAll" class="ghost">↻ Refresh All</button>
+      <button id="btnSample" class="ghost">Load Sample Contract</button>
+    </div>
+    <div id="fetchStatus" class="status-line"></div>
+    <div id="knownContracts" class="chips"></div>
+  </section>
+
+  <!-- 2. MEMPOOL -->
+  <section class="panel" id="sec-pending">
+    <div class="panel-head"><h2 class="panel-title"><span class="idx">2</span> Mempool — Pending Transactions</h2></div>
+    <p class="panel-desc">Fetched transactions wait here. Press <strong>Seal Block</strong> to hash them, build the Merkle tree and append the block to the chain.</p>
+    <div id="pendingBox"></div>
+  </section>
+
+  <!-- 3. CHAIN -->
+  <section class="panel" id="sec-chain">
+    <div class="panel-head">
+      <h2 class="panel-title"><span class="idx">3</span> Blockchain</h2>
+      <button id="btnReset" class="ghost" title="Clears the whole simulator. This is a demo control, not a blockchain operation — real blocks can never be removed.">Reset Simulation</button>
+    </div>
+    <p class="panel-desc">Each contract becomes one block, linked to the previous one by its hash. Click a block to open its Merkle tree. Blocks can only be appended, never removed.</p>
+    <div id="chainStrip" class="chain-strip"></div>
+    <div id="chainNote" class="fine"></div>
+  </section>
+
+  <!-- 4. TREE -->
+  <section class="panel" id="sec-tree">
+    <div class="panel-head">
+      <h2 class="panel-title"><span class="idx">4</span> Selected Block — Merkle Tree</h2>
+      <span class="badge" id="oddBadge" style="display:none;">Odd node → duplicated</span>
+    </div>
+    <div id="blockCard"></div>
+    <div class="tree-shell empty" id="treeShell"><span>Seal a block to see its Merkle tree.</span></div>
+    <div id="fullHashBox" class="fullhash" style="display:none;"></div>
+
+    <div class="sim-dock">
+      <button id="btnSimStart" class="primary">Start Simulation</button>
+      <button id="btnSimPause" disabled>Pause</button>
+      <button id="btnSimPrev" disabled>Previous Step</button>
+      <button id="btnSimNext" disabled>Next Step</button>
+      <button id="btnSimReset" class="ghost">Reset Steps</button>
+    </div>
+    <div class="sim-progress"><i id="simProgressBar"></i></div>
+    <div class="sim-step-label" id="simStepLabel">Select a block to replay its construction step by step.</div>
+
+    <div class="table-scroll" style="margin-top:18px;">
+      <table class="ledger">
+        <thead><tr><th style="width:54px">Pos.</th><th>Transaction hash</th><th style="width:130px">Method</th><th style="width:90px">Value (ETH)</th><th style="width:110px">State</th><th style="width:100px">Etherscan</th></tr></thead>
+        <tbody id="txBody"></tbody>
+      </table>
+    </div>
+    <div id="txEmpty" class="empty-note">No block selected.</div>
+  </section>
+
+  <!-- 5. TAMPER -->
+  <section class="panel" id="sec-tamper">
+    <div class="panel-head"><h2 class="panel-title"><span class="idx">5</span> Tamper Detection</h2></div>
+    <p class="panel-desc">Attack the selected block after it is sealed. The stored Merkle Root and block hash do not change, so the mismatch is detected — and every later block’s Previous Block Hash link breaks.</p>
+    <div class="form-row">
+      <label>Transaction <select id="tamperTx"></select></label>
+      <label>Attack
+        <select id="tamperType">
+          <option value="modify">Modify transaction (hash changes)</option>
+          <option value="delete">Delete transaction</option>
+          <option value="swap">Swap with next transaction</option>
+          <option value="insert">Insert a fake transaction</option>
+        </select>
+      </label>
+      <button id="btnTamper" class="danger">Tamper</button>
+      <button id="btnRestore" class="ghost" disabled>Restore Block</button>
+    </div>
+    <div id="tamperNote" class="status-line"></div>
+    <div class="compare-grid" style="margin-top:16px;">
+      <div class="root-box"><div class="k">Sealed Merkle Root (stored in block header)</div><div class="v" id="rootSealed">–</div></div>
+      <div class="root-box" id="rootLiveBox"><div class="k">Current Merkle Root (recalculated)</div><div class="v" id="rootLive">–</div></div>
+    </div>
+    <div class="verdict" id="verdictBox" style="display:none;"></div>
+  </section>
+
+  <!-- 6. VERIFY -->
+  <section class="panel hide-in-presentation" id="sec-verify">
+    <div class="panel-head"><h2 class="panel-title"><span class="idx">6</span> Verify Transaction</h2></div>
+    <p class="panel-desc">Pick a block and a transaction (or paste a tx hash to locate it). The Merkle proof — only the sibling hashes on its path — is checked against the root sealed in that block’s header.</p>
+    <div class="form-row">
+      <label>Block <select id="verifyBlock"></select></label>
+      <label>Transaction <select id="verifyTx"></select></label>
+      <button id="btnVerify" class="primary">Verify Transaction</button>
+    </div>
+    <div class="form-row">
+      <input type="text" id="locateHash" placeholder="Paste a transaction hash to find its block…" style="flex:1; min-width:260px;" aria-label="Transaction hash to locate">
+      <button id="btnLocate" class="ghost">Locate &amp; Verify</button>
+    </div>
+    <div id="verifyMsg" class="status-line"></div>
+    <div id="proofPanel" style="display:none; margin-top:14px;">
+      <div id="proofWhere" class="where"></div>
+      <div class="proof-steps" id="proofSteps"></div>
+      <div class="compare-grid" style="margin-top:12px;">
+        <div class="root-box"><div class="k">Calculated Root</div><div class="v" id="proofCalc">–</div></div>
+        <div class="root-box"><div class="k">Stored Root (sealed in block header)</div><div class="v" id="proofStored">–</div></div>
+      </div>
+      <div class="verdict" id="proofVerdict" style="margin-top:12px;"></div>
+      <div class="verdict" id="proofBlockVerdict" style="margin-top:8px;"></div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="panel hide-in-presentation" id="sec-how">
+    <div class="panel-head"><h2 class="panel-title">How It Works</h2></div>
+    <ol class="steps-list">
+      <li>A contract deployed on Sepolia is entered with an Etherscan API key; its real transaction hashes are fetched into the mempool.</li>
+      <li>Sealing the pending transactions creates a block: each transaction hash becomes a leaf node (or is hashed again, if chosen).</li>
+      <li>Hashes are combined in pairs and hashed with SHA-256 or Keccak-256 to produce parent hashes.</li>
+      <li>An odd node at any level is duplicated so every node has a pair.</li>
+      <li>The process repeats level by level until a single Merkle Root remains.</li>
+      <li>The Merkle Root goes into the block header together with the previous block’s hash; the header is hashed to give the block hash.</li>
+      <li>Each new contract becomes the next block, chained to the previous one. Refreshing a contract adds only its new transactions.</li>
+      <li>If any transaction changes, its hash changes and the change travels up every parent hash to a different Merkle Root.</li>
+      <li>The sealed root no longer matches, so that block is flagged, and the next block’s Previous Block Hash no longer matches either.</li>
+      <li>A Merkle proof (one sibling hash per level) verifies a single transaction against the sealed root without checking every transaction.</li>
+    </ol>
+  </section>
+
+<section class="panel hide-in-presentation" id="sec-math">
+    <div class="panel-head"><h2 class="panel-title">Mathematical Model</h2></div>
+    <details class="math" open>
+      <summary>Formal definition</summary>
+      <div class="formula">Transaction hash:  H&#7522; = SHA-256(Transaction&#7522;)</div>
+      <div class="formula">Parent hash:  H&#7503; = SHA-256(H&#7519; || H&#7523;)<br><span style="color:var(--muted); font-size:12px;">H&#7519; = left child hash · H&#7523; = right child hash · || = concatenation</span></div>
+      <div class="formula">Merkle Root: the single hash remaining once every level has been combined.</div>
+      <div class="formula">Verification:<br>Calculated Root = Stored Root &rarr; VALID<br>Calculated Root &ne; Stored Root &rarr; TAMPERED</div>
+    </details>
+  </section>
+
+</div>
+
+<script>
+(function(){
+"use strict";
+const $ = id => document.getElementById(id);
+const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sleep = ms => new Promise(r => setTimeout(r, reduced ? Math.min(ms, 100) : ms));
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const short = (h, a = 8, b = 4) => h ? h.slice(0, a) + '…' + h.slice(-b) : '';
+const ZERO = '0'.repeat(64);
+const MAX_PER_BLOCK = 32;
+const ALGO_NAME = { sha256: 'SHA-256', keccak256: 'Keccak-256' };
+
+/* KECCAK START */
+const M64 = (1n << 64n) - 1n;
+const rotl64 = (x, n) => (n === 0 ? x : ((x << BigInt(n)) | (x >> BigInt(64 - n))) & M64);
+const K_ROTC = [1,3,6,10,15,21,28,36,45,55,2,14,27,41,56,8,25,43,62,18,39,61,20,44];
+const K_PILN = [10,7,11,17,18,3,5,16,8,21,24,4,15,23,19,13,12,2,20,14,22,9,6,1];
+const K_RC = (() => {
+  // Round constants generated from the FIPS-202 LFSR rather than typed by hand
+  const bits = []; let r = 1;
+  for (let t = 0; t < 7 * 24 + 7; t++) { bits.push(r & 1); r <<= 1; if (r & 0x100) r ^= 0x171; }
+  const out = [];
+  for (let ir = 0; ir < 24; ir++) {
+    let c = 0n;
+    for (let j = 0; j < 7; j++) if (bits[j + 7 * ir]) c |= 1n << BigInt((1 << j) - 1);
+    out.push(c);
+  }
+  return out;
+})();
+function keccakF(st) {
+  const bc = new Array(5);
+  for (let round = 0; round < 24; round++) {
+    for (let i = 0; i < 5; i++) bc[i] = st[i] ^ st[i + 5] ^ st[i + 10] ^ st[i + 15] ^ st[i + 20];
+    for (let i = 0; i < 5; i++) {
+      const t = bc[(i + 4) % 5] ^ rotl64(bc[(i + 1) % 5], 1);
+      for (let j = 0; j < 25; j += 5) st[j + i] ^= t;
+    }
+    let t = st[1];
+    for (let i = 0; i < 24; i++) { const j = K_PILN[i]; const tmp = st[j]; st[j] = rotl64(t, K_ROTC[i]); t = tmp; }
+    for (let j = 0; j < 25; j += 5) {
+      for (let i = 0; i < 5; i++) bc[i] = st[j + i];
+      for (let i = 0; i < 5; i++) st[j + i] ^= (~bc[(i + 1) % 5] & M64) & bc[(i + 2) % 5];
+    }
+    st[0] ^= K_RC[round];
+  }
+}
+// Ethereum uses original Keccak padding (0x01), not the NIST SHA-3 padding (0x06)
+function keccak256Hex(str) {
+  const bytes = new TextEncoder().encode(str), rate = 136;
+  const padded = (Math.floor(bytes.length / rate) + 1) * rate;
+  const buf = new Uint8Array(padded); buf.set(bytes);
+  buf[bytes.length] ^= 0x01; buf[padded - 1] ^= 0x80;
+  const st = new Array(25).fill(0n);
+  for (let off = 0; off < padded; off += rate) {
+    for (let i = 0; i < rate / 8; i++) {
+      let v = 0n;
+      for (let k = 0; k < 8; k++) v |= BigInt(buf[off + i * 8 + k]) << BigInt(8 * k);
+      st[i] ^= v;
+    }
+    keccakF(st);
+  }
+  let out = '';
+  for (let i = 0; i < 4; i++) for (let k = 0; k < 8; k++) out += Number((st[i] >> BigInt(8 * k)) & 0xffn).toString(16).padStart(2, '0');
+  return out;
+}
+/* KECCAK END */
+
+
+async function H(str, algo){
+  if(algo === 'keccak256') return keccak256Hex(str);
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+/* ================= State ================= */
+const state = {
+  contracts: [],   // { label, address, sample, seen:Set, pending:[tx], sampleCount, methods }
+  blocks: [],      // sealed blocks (see sealBlock)
+  sel: -1,
+  uid: 1,
+  hl: {},          // extra tree highlight (proof path)
+  verifyShown: false,
+  sim: { timer: null, idx: -1, steps: [] },
+  presenting: false, presentIdx: 0, demo: false
+};
+
+/* ================= Merkle logic ================= */
+async function leafOf(tx, algo){
+  const raw = tx.hash.replace(/^0x/i, '').toLowerCase();
+  return raw;
+}
+async function buildLevels(leaves, algo){
+  let level = leaves.map((h, i) => ({ hash: h, txIndex: i, isLeaf: true, duplicated: false }));
+  const levels = [level];
+  while(level.length > 1){
+    const next = [];
+    for(let i = 0; i < level.length; i += 2){
+      const dup = i + 1 >= level.length, ri = dup ? i : i + 1;
+      next.push({ hash: await H(level[i].hash + level[ri].hash, algo), leftIdx: i, rightIdx: ri, duplicated: dup, isLeaf: false });
+    }
+    levels.push(next); level = next;
+  }
+  return levels;
+}
+const rootOf = levels => levels[levels.length - 1][0].hash;
+function getProof(levels, idx){
+  const proof = [];
+  for(let l = 0; l < levels.length - 1; l++){
+    const level = levels[l], isLeft = idx % 2 === 0;
+    let sib = isLeft ? idx + 1 : idx - 1, dup = false;
+    if(sib >= level.length || sib < 0){ sib = idx; dup = true; }
+    proof.push({ level: l, sibling: level[sib].hash, siblingIsRight: isLeft, duplicated: dup, sibIdx: sib, nodeIdx: idx });
+    idx = Math.floor(idx / 2);
+  }
+  return proof;
+}
+async function verifyProof(leaf, proof, root, algo){
+  let h = leaf;
+  for(const s of proof) h = await H(s.siblingIsRight ? h + s.sibling : s.sibling + h, algo);
+  return { calculated: h, matches: h === root };
+}
+const headerStr = (b, root) => [b.number, b.prevHash, root, b.timestamp, b.address].join('|');
+
+async function rebuild(b, seal){
+  const leaves = await Promise.all(b.txs.map(t => leafOf(t, b.algo)));
+  b.liveLevels = await buildLevels(leaves, b.algo);
+  b.liveRoot = rootOf(b.liveLevels);
+  b.liveBlockHash = await H(headerStr(b, b.liveRoot), b.algo);
+  if(seal){ b.sealedLevels = b.liveLevels; b.sealedRoot = b.liveRoot; b.sealedBlockHash = b.liveBlockHash; }
+}
+
+/* Chain integrity: own root, then link to previous block, then "upstream broken" */
+function chainInfo(){
+  const st = [];
+  let firstBad = -1;
+  state.blocks.forEach((b, i) => {
+    const own = b.liveRoot === b.sealedRoot;
+    const link = i === 0 ? true : b.prevHash === state.blocks[i - 1].liveBlockHash;
+    if(firstBad < 0 && (!own || !link)) firstBad = i;
+    st.push({ own, link });
+  });
+  const status = st.map((s, i) => !s.own ? 'tampered' : !s.link ? 'broken' : (firstBad >= 0 && i > firstBad) ? 'upstream' : 'valid');
+  return { status, firstBad, valid: firstBad < 0 };
+}
+
+/* ================= Transactions / contracts ================= */
+function mkTx(o){ return Object.assign({ uid: state.uid++, failed: false, sample: false }, o); }
+const fmtEth = v => { const n = Number(v) / 1e18; return String(parseFloat(n.toFixed(8))); };
+
+async function fetchOne(address, label, apiKey, incFailed){
+  const url = 'https://api.etherscan.io/v2/api?chainid=11155111&module=account&action=txlist&address=' + address +
+    '&startblock=0&endblock=99999999&page=1&offset=1000&sort=asc&apikey=' + encodeURIComponent(apiKey);
+  const res = await fetch(url, { cache: 'no-store' });
+  const data = await res.json();
+  let list = [], apiErr = null;
+  if(Array.isArray(data.result)) list = data.result;
+  else if(data.status === '0') apiErr = typeof data.result === 'string' ? data.result : (data.message || 'API error');
+  // Some contracts show their activity only as events (logs) on Etherscan, so read the logs too
+  let logs = [];
+  try{
+    await sleep(350);
+    const lr = await fetch('https://api.etherscan.io/v2/api?chainid=11155111&module=logs&action=getLogs&fromBlock=0&toBlock=latest&address=' + address + '&apikey=' + encodeURIComponent(apiKey), { cache: 'no-store' });
+    const ld = await lr.json();
+    if(Array.isArray(ld.result)) logs = ld.result;
+  } catch(e){}
+  if(!list.length && !logs.length && apiErr) throw new Error(apiErr);
+  const evInfo = {};
+  logs.forEach(l => {
+    const th = l.transactionHash.toLowerCase();
+    const t0 = ((l.topics && l.topics[0]) || '').toLowerCase();
+    let m = EVENT_METHODS[t0];
+    let wei = '0';
+    if(t0 === NOTIFY_TOPIC){
+      // Notify(Customer, ActionStates): the state enum is the 2nd 32-byte word of the event data
+      const st = parseInt((l.data || '').slice(66, 130) || '0', 16);
+      m = st === 1 ? 'deposit' : st === 2 ? 'withdraw' : 'initiated';
+    } else {
+      try{ if(m && l.data && l.data.length >= 66) wei = BigInt('0x' + l.data.slice(2, 66)).toString(); }catch(e){}
+    }
+    if(!evInfo[th]) evInfo[th] = { method: m || 'event', value: wei, block: parseInt(l.blockNumber, 16) || 0 };
+  });
+  const have = new Set(list.map(t => t.hash.toLowerCase()));
+  list.forEach(t => { const e = evInfo[t.hash.toLowerCase()]; if(e){ if(!t.functionName) t.functionName = e.method; if(t.value === '0') t.value = e.value; } });
+  Object.keys(evInfo).forEach(h => { if(!have.has(h)) list.push({ hash: h, functionName: evInfo[h].method, value: evInfo[h].value, isError: '0', input: '0x1', blockNumber: String(evInfo[h].block) }); });
+  list.sort((a, b) => Number(a.blockNumber) - Number(b.blockNumber));
+  const key = address.toLowerCase();
+  let c = state.contracts.find(x => x.address.toLowerCase() === key);
+  if(!c){ c = { label: label || ('Contract ' + (state.contracts.length + 1)), address, sample: false, seen: new Set(), pending: [] }; state.contracts.push(c); }
+  else if(label) c.label = label;
+  let added = 0;
+  for(const t of list){
+    const hk = t.hash.toLowerCase();
+    if(c.seen.has(hk)) continue;
+    if(t.isError === '1' && !incFailed) continue;
+    c.seen.add(hk);
+    c.pending.push(mkTx({ hash: t.hash, orig: t.hash, method: (t.functionName || '').split('(')[0] || (t.input && t.input !== '0x' ? 'contract call' : 'transfer'), value: fmtEth(t.value), failed: t.isError === '1' }));
+    added++;
+  }
+  return { c, added, total: list.length };
+}
+
+// Known event signatures (SimpleBank) so log-only transactions get a readable method name
+const EVENT_METHODS = {};
+const NOTIFY_TOPIC = '0x' + keccak256Hex('Notify((address,uint256,string,uint256),uint8)');
+EVENT_METHODS['0x' + keccak256Hex('Deposited(address,uint256,uint256)')] = 'deposit';
+EVENT_METHODS['0x' + keccak256Hex('Withdrawn(address,uint256,uint256)')] = 'withdraw';
+const SAMPLES = [
+  { label: 'Bank Contract', n: 6, methods: ['deposit', 'withdraw'] },
+  { label: 'Supply Chain Contract', n: 5, methods: ['createShipment', 'updateStatus', 'confirmDelivery'] },
+  { label: 'Voting Contract', n: 7, methods: ['registerVoter', 'castVote'] },
+  { label: 'Land Registry Contract', n: 4, methods: ['registerLand', 'transferOwnership'] }
+];
+async function addSampleTxs(c, n){
+  for(let i = 0; i < n; i++){
+    const k = c.sampleCount++;
+    const hash = '0x' + await H(c.label + '-sample-tx-' + k, 'keccak256');
+    c.seen.add(hash.toLowerCase());
+    c.pending.push(mkTx({ hash, orig: hash, sample: true, method: c.methods[k % c.methods.length], value: String(((k * 7) % 9 + 1) / 100) }));
+  }
+}
+async function loadSample(){
+  const used = state.contracts.filter(c => c.sample).length;
+  const s = SAMPLES[used % SAMPLES.length];
+  const label = s.label + (used >= SAMPLES.length ? ' #' + (Math.floor(used / SAMPLES.length) + 1) : '');
+  const address = '0x' + (await H(label, 'keccak256')).slice(0, 40);
+  const c = { label, address, sample: true, seen: new Set(), pending: [], sampleCount: 0, methods: s.methods };
+  state.contracts.push(c);
+  await addSampleTxs(c, s.n);
+  return c;
+}
+
+function setStatus(msg, kind){ const el = $('fetchStatus'); el.textContent = msg; el.className = 'status-line ' + (kind || ''); }
+const validAddr = a => /^0x[0-9a-fA-F]{40}$/.test(a);
+
+async function doFetch(){
+  const address = $('inAddress').value.trim(), label = $('inLabel').value.trim(), key = $('inKey').value.trim();
+  if(!validAddr(address)) return setStatus('Enter a valid contract address (0x followed by 40 hex characters).', 'bad');
+  if(!key) return setStatus('Enter your Etherscan API key.', 'bad');
+  await runFetch(() => fetchOne(address, label, key, false));
+}
+async function runFetch(fn){
+  ['btnFetch', 'btnRefresh', 'btnRefreshAll'].forEach(id => $(id).disabled = true);
+  setStatus('Fetching from Sepolia…', '');
+  try{
+    const { c, added, total } = await fn();
+    setStatus(added ? '✓ ' + added + ' new transaction(s) from “' + c.label + '” added to the mempool. Press Seal Block.' :
+      (total ? 'No new transactions for “' + c.label + '” — Etherscan returned ' + total + ' transaction(s), all already in a block or the mempool. If you just sent one, wait a minute (Etherscan indexing delay) and refresh again.' : 'Etherscan returned no transactions for “' + c.label + '” yet. Wait a minute (Etherscan indexing delay) and refresh again.'), added ? 'ok' : '');
+  } catch(err){
+    setStatus('Fetch failed: ' + err.message + '. Check the address, the API key and your connection.', 'bad');
+  } finally {
+    ['btnFetch', 'btnRefresh', 'btnRefreshAll'].forEach(id => $(id).disabled = false);
+    renderAll();
+  }
+}
+async function doRefresh(){
+  const address = $('inAddress').value.trim();
+  const c = state.contracts.find(x => x.address.toLowerCase() === address.toLowerCase());
+  if(!c) return setStatus('That contract has not been fetched yet — use Fetch Transactions first (or pick one from the list below).', 'bad');
+  if(c.sample){
+    await addSampleTxs(c, 2);
+    setStatus('✓ 2 new sample transactions for “' + c.label + '” added to the mempool.', 'ok');
+    return renderAll();
+  }
+  const key = $('inKey').value.trim();
+  if(!key) return setStatus('Enter your Etherscan API key to refresh.', 'bad');
+  await runFetch(() => fetchOne(c.address, c.label, key, false));
+}
+async function doRefreshAll(){
+  if(!state.contracts.length) return setStatus('No contracts yet.', 'bad');
+  const key = $('inKey').value.trim();
+  let total = 0, failed = 0;
+  ['btnFetch', 'btnRefresh', 'btnRefreshAll'].forEach(id => $(id).disabled = true);
+  setStatus('Refreshing all contracts…', '');
+  for(const c of state.contracts.slice()){
+    try{
+      if(c.sample){ await addSampleTxs(c, 2); total += 2; }
+      else if(key){ total += (await fetchOne(c.address, c.label, key, false)).added; await sleep(400); }
+      else failed++;
+    } catch(e){ failed++; }
+  }
+  ['btnFetch', 'btnRefresh', 'btnRefreshAll'].forEach(id => $(id).disabled = false);
+  setStatus((total ? '✓ ' + total + ' new transaction(s) added to the mempool.' : 'No new transactions.') + (failed ? ' (' + failed + ' contract(s) could not be refreshed — API key missing or request failed.)' : ''), failed ? 'bad' : (total ? 'ok' : ''));
+  renderAll();
+}
+
+/* ================= Seal block ================= */
+async function sealBlock(ci){
+  const c = state.contracts[ci];
+  if(!c || !c.pending.length) return;
+  if(!chainInfo().valid){ $('chainNote').textContent = 'Restore the tampered block first — a new block cannot be sealed on top of an invalid chain.'; return; }
+  const take = c.pending.splice(0, MAX_PER_BLOCK);
+  const prev = state.blocks.length ? state.blocks[state.blocks.length - 1] : null;
+  const b = {
+    number: state.blocks.length + 1, ci, label: c.label, address: c.address,
+    algo: $('algoSel').value,
+    txs: take.map(t => ({ ...t })), sealedTxs: take.map(t => ({ ...t })),
+    timestamp: new Date().toISOString().replace('T', ' ').replace(/\.\d+Z$/, ' UTC'),
+    prevHash: prev ? prev.sealedBlockHash : ZERO
+  };
+  await rebuild(b, true);
+  state.blocks.push(b);
+  state.sel = state.blocks.length - 1;
+  state.hl = {}; state.verifyShown = false;
+  $('proofPanel').style.display = 'none';
+  renderAll();
+  startSim(true);
+}
+
+/* ================= Tamper / restore ================= */
+async function tamperSelected(){
+  const b = state.blocks[state.sel]; if(!b) return;
+  const idx = Number($('tamperTx').value), type = $('tamperType').value;
+  if(Number.isNaN(idx) || !b.txs[idx]) return;
+  let note = '';
+  if(type === 'modify'){
+    const t = b.txs[idx], chars = t.hash.split(''), pos = Math.floor(chars.length / 2), hex = '0123456789abcdef';
+    const before = t.hash;
+    chars[pos] = hex[(hex.indexOf(chars[pos].toLowerCase()) + 7) % 16];
+    t.hash = chars.join(''); t.modified = true;
+    note = '<strong>Original:</strong> ' + esc(before) + '<br><strong>Modified:</strong> ' + esc(t.hash);
+  } else if(type === 'delete'){
+    if(b.txs.length < 2){ $('tamperNote').textContent = 'A block needs at least one transaction — pick another attack.'; return; }
+    const [gone] = b.txs.splice(idx, 1);
+    note = '<strong>Deleted:</strong> ' + esc(gone.hash);
+  } else if(type === 'swap'){
+    if(b.txs.length < 2){ $('tamperNote').textContent = 'Need at least two transactions to swap.'; return; }
+    const j = idx + 1 < b.txs.length ? idx + 1 : idx - 1;
+    [b.txs[idx], b.txs[j]] = [b.txs[j], b.txs[idx]];
+    note = '<strong>Swapped:</strong> TX' + (idx + 1) + ' ↔ TX' + (j + 1);
+  } else {
+    const uid = state.uid++;
+    b.txs.push({ uid, hash: '0x' + await H('fake-' + uid, 'sha256'), orig: null, method: 'FAKE', value: '999', fake: true, sample: true });
+    note = '<strong>Inserted</strong> a fake transaction at the end of the block.';
+  }
+  await rebuild(b, false);
+  state.hl = {};
+  $('tamperNote').innerHTML = note;
+  renderAll();
+  await refreshVerify();
+}
+async function restoreSelected(){
+  const b = state.blocks[state.sel]; if(!b) return;
+  b.txs = b.sealedTxs.map(t => ({ ...t }));
+  await rebuild(b, false);
+  state.hl = {};
+  $('tamperNote').innerHTML = '✓ Block restored — transactions, Merkle Root and chain links are back to the sealed state.';
+  renderAll();
+  await refreshVerify();
+}
+
+/* ================= Verify ================= */
+async function runVerify(bi, idx){
+  const b = state.blocks[bi]; if(!b || !b.sealedTxs[idx]) return;
+  state.sel = bi; state.verifyShown = true; state.verifyBi = bi; state.verifyIdx = idx;
+  const sealedTx = b.sealedTxs[idx];
+  const live = b.txs.find(t => t.uid === sealedTx.uid);
+  const proof = getProof(b.sealedLevels, idx);
+  const info = chainInfo();
+  $('proofWhere').innerHTML = 'Found in <strong>Block ' + b.number + ' (' + esc(b.label) + ')</strong> · position <strong>' + (idx + 1) + '</strong> of ' + b.sealedTxs.length + ' · ' + ALGO_NAME[b.algo];
+  $('proofSteps').innerHTML = proof.map(s => '<div class="step"><span class="tag">Level ' + s.level + '</span><span>Sibling ' + (s.siblingIsRight ? '(right)' : '(left)') + ': ' + short(s.sibling) + (s.duplicated ? ' <span style="color:var(--amber)">(duplicated)</span>' : '') + '</span></div>').join('') +
+    '<div class="step"><span class="tag">Root</span><span>' + short(b.sealedRoot) + '</span></div>';
+  let matches = false, calculated = '—';
+  if(live){
+    const leaf = await leafOf(live, b.algo);
+    ({ calculated, matches } = await verifyProof(leaf, proof, b.sealedRoot, b.algo));
+  }
+  $('proofCalc').textContent = calculated; $('proofStored').textContent = b.sealedRoot;
+  const v = $('proofVerdict');
+  v.className = 'verdict ' + (matches ? 'ok' : 'bad');
+  v.textContent = !live ? '❌ NOT FOUND — this transaction has been removed from the block.' :
+    matches ? '✓ TRANSACTION VERIFIED — the proof leads to the sealed Merkle Root.' :
+    '❌ VERIFICATION FAILED — this transaction was modified, so its path no longer reaches the sealed Merkle Root.';
+  const st = info.status[bi], bv = $('proofBlockVerdict');
+  bv.className = 'verdict ' + (st === 'valid' ? 'ok' : 'bad');
+  bv.textContent = st === 'valid' ? '✓ Block ' + b.number + ' integrity: Merkle Root and chain link match.' :
+    st === 'tampered' ? '❌ Block ' + b.number + ' integrity: current Merkle Root ≠ sealed root (block tampered).' :
+    st === 'broken' ? '❌ Block ' + b.number + ' integrity: Previous Block Hash does not match the block before it.' :
+    '⚠ Block ' + b.number + ' is intact, but the chain is broken at Block ' + (info.firstBad + 1) + '.';
+  $('proofPanel').style.display = 'block';
+  // highlight proof path on the live tree (only meaningful while the tree shape is unchanged)
+  state.hl = {};
+  if(b.liveLevels.length === b.sealedLevels.length && b.liveLevels[0].length === b.sealedLevels[0].length){
+    const path = new Set(), sibs = new Set(); let i = idx;
+    proof.forEach((s, l) => { path.add(l + '-' + i); sibs.add(l + '-' + s.sibIdx); i = Math.floor(i / 2); });
+    path.add((b.sealedLevels.length - 1) + '-0');
+    state.hl = { proofPath: path, proofSiblings: sibs };
+  }
+  renderAll();
+}
+async function refreshVerify(){
+  if(state.verifyShown && state.blocks[state.verifyBi]) await runVerify(state.verifyBi, state.verifyIdx);
+}
+async function locateAndVerify(){
+  const q = $('locateHash').value.trim().toLowerCase();
+  if(!q){ $('verifyMsg').textContent = 'Paste a transaction hash first.'; return; }
+  for(let bi = 0; bi < state.blocks.length; bi++){
+    const idx = state.blocks[bi].sealedTxs.findIndex(t => (t.orig || t.hash).toLowerCase() === q || t.hash.toLowerCase() === q);
+    if(idx >= 0){ $('verifyMsg').textContent = ''; $('verifyBlock').value = String(bi); fillVerifyTx(); $('verifyTx').value = String(idx); return runVerify(bi, idx); }
+  }
+  $('verifyMsg').textContent = 'That transaction hash is not in any sealed block (it may still be in the mempool).';
+}
+
+/* ================= Rendering ================= */
+function computeLayout(levels, containerWidth){
+  const n = levels[0].length, nodeW = 118, minSpacing = 132, levelHeight = 100, topPad = 34, sidePad = 70;
+  const totalWidth = Math.max(containerWidth - 2 * sidePad, n * minSpacing);
+  const positions = [levels[0].map((_, i) => ({ x: sidePad + (totalWidth / n) * (i + 0.5), y: topPad + (levels.length - 1) * levelHeight }))];
+  for(let l = 1; l < levels.length; l++){
+    positions[l] = levels[l].map(node => ({ x: (positions[l - 1][node.leftIdx].x + positions[l - 1][node.rightIdx].x) / 2, y: topPad + (levels.length - 1 - l) * levelHeight }));
+  }
+  return { positions, width: totalWidth + 2 * sidePad, height: topPad * 2 + (levels.length - 1) * levelHeight + 30, nodeW };
+}
+function renderTree(b, hl){
+  const shell = $('treeShell');
+  if(!b){ shell.className = 'tree-shell empty'; shell.innerHTML = '<span>Seal a block to see its Merkle tree.</span>'; $('oddBadge').style.display = 'none'; return; }
+  hl = Object.assign({}, state.hl, hl || {});
+  const levels = b.liveLevels, sealed = b.sealedLevels;
+  shell.className = 'tree-shell';
+  const { positions, width, height, nodeW } = computeLayout(levels, shell.clientWidth || 900);
+  const nodeH = 46, top = levels.length - 1;
+  const hidden = l => hl.maxLevel !== undefined && l > hl.maxLevel;
+  const changed = (l, i) => !(sealed[l] && sealed[l][i] && sealed[l][i].hash === levels[l][i].hash);
+  let svg = '<svg class="tree-svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="Merkle tree diagram">';
+  for(let l = 0; l < levels.length; l++){
+    svg += '<text class="level-label" x="14" y="' + (positions[l][0].y + 4) + '">' + (l === 0 ? 'Level 0 · Leaves' : l === top ? 'Merkle Root' : 'Level ' + l) + '</text>';
+  }
+  for(let l = 1; l < levels.length; l++){
+    levels[l].forEach((node, i) => {
+      const p = positions[l][i];
+      let cls = changed(l, i) ? 'hl-changed' : (hl.proofPath && hl.proofPath.has(l + '-' + i)) ? 'hl-proof' : hl.currentLevel === l ? 'hl-current' : '';
+      if(hidden(l)) cls += ' hidden';
+      [node.leftIdx, node.rightIdx].filter((v, k, a) => a.indexOf(v) === k).forEach(ci => {
+        const c = positions[l - 1][ci], my = (p.y + c.y) / 2;
+        svg += '<path class="edge-line ' + cls + '" d="M ' + c.x + ' ' + c.y + ' C ' + c.x + ' ' + my + ', ' + p.x + ' ' + my + ', ' + p.x + ' ' + p.y + '"></path>';
+      });
+    });
+  }
+  for(let l = 0; l < levels.length; l++){
+    levels[l].forEach((node, i) => {
+      const p = positions[l][i], x = p.x - nodeW / 2, y = p.y - nodeH / 2, key = l + '-' + i, isChanged = changed(l, i);
+      let cls = isChanged ? 'hl-changed' : (hl.proofPath && hl.proofPath.has(key)) ? 'hl-proof' : (hl.proofSiblings && hl.proofSiblings.has(key)) ? 'hl-sibling' : hl.currentLevel === l ? 'hl-current' : '';
+      if(hl.dimLeaves && l === 0) cls += ' hl-dim';
+      if(hidden(l)) cls += ' hidden';
+      const type = l === top ? 'MERKLE ROOT' : l === 0 ? 'LEAF · TX' + (node.txIndex + 1) : 'PARENT HASH';
+      svg += '<g class="node-hit' + (hidden(l) ? ' hidden' : '') + '" data-level="' + l + '" data-index="' + i + '" tabindex="0" role="button" aria-label="' + type + ' ' + node.hash + '">' +
+        '<rect class="node-rect ' + (node.isLeaf ? 'leaf' : '') + ' ' + (l === top ? 'root' : '') + ' ' + cls + '" x="' + x + '" y="' + y + '" width="' + nodeW + '" height="' + nodeH + '" rx="8"></rect>' +
+        '<text class="node-label-type" x="' + p.x + '" y="' + (y + 15) + '" text-anchor="middle">' + type + '</text>' +
+        '<text class="node-label-hash ' + (isChanged ? 'changed' : '') + '" x="' + p.x + '" y="' + (y + 34) + '" text-anchor="middle">' + short(node.hash) + '</text>' +
+        (node.duplicated ? '<text class="dup-badge" x="' + p.x + '" y="' + (y + nodeH + 11) + '" text-anchor="middle">odd node → duplicated</text>' : '') + '</g>';
+    });
+  }
+  shell.innerHTML = svg + '</svg>';
+  shell.querySelectorAll('.node-hit').forEach(g => {
+    const open = () => {
+      const l = Number(g.dataset.level), i = Number(g.dataset.index), node = levels[l][i], box = $('fullHashBox');
+      box.style.display = 'block';
+      box.textContent = (l === top ? 'Merkle Root' : l === 0 ? 'Leaf TX' + (node.txIndex + 1) : 'Parent hash (level ' + l + ')') + ' — full ' + ALGO_NAME[b.algo] + ' hash: ' + node.hash;
+    };
+    g.addEventListener('click', open);
+    g.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); open(); } });
+  });
+  $('oddBadge').style.display = levels.some(lv => lv.some(n => n.duplicated)) ? 'inline-block' : 'none';
+}
+
+const STATUS_TEXT = { valid: 'VALID', tampered: 'TAMPERED', broken: 'LINK BROKEN', upstream: 'CHAIN BROKEN UPSTREAM' };
+function renderStats(info){
+  const pending = state.contracts.reduce((a, c) => a + c.pending.length, 0);
+  const b = state.blocks[state.sel];
+  $('statBlocks').textContent = String(state.blocks.length);
+  $('statTx').textContent = String(state.blocks.reduce((a, x) => a + x.sealedTxs.length, 0));
+  $('statPending').textContent = String(pending);
+  $('statAlgo').textContent = ALGO_NAME[b ? b.algo : $('algoSel').value];
+  $('statSel').textContent = b ? 'Block ' + b.number : '–';
+  const el = $('statChain');
+  if(!state.blocks.length){ el.textContent = '–'; el.className = 'v'; }
+  else if(info.valid){ el.textContent = 'VALID'; el.className = 'v ok'; }
+  else { el.textContent = 'BROKEN @ ' + (info.firstBad + 1); el.className = 'v bad'; }
+}
+function renderKnown(){
+  $('knownContracts').innerHTML = state.contracts.length ? '<span class="chip-label">Contracts:</span>' + state.contracts.map((c, i) =>
+    '<button class="chip" data-contract="' + i + '" title="' + esc(c.address) + '">' + esc(c.label) + (c.sample ? ' (sample)' : '') + '</button>').join('') : '';
+}
+function renderPending(info){
+  const box = $('pendingBox');
+  if(!state.contracts.length){ box.innerHTML = '<div class="empty-note">No contracts yet. Fetch a contract above (or load a sample) and its transactions will wait here.</div>'; return; }
+  const groups = state.contracts.map((c, i) => ({ c, i })).filter(g => g.c.pending.length);
+  if(!groups.length){ box.innerHTML = '<div class="empty-note">Mempool is empty — every fetched transaction is already inside a sealed block.</div>'; return; }
+  box.innerHTML = groups.map(({ c, i }) =>
+    '<div class="pend-group"><div class="pend-head"><div><strong>' + esc(c.label) + '</strong> <span class="mono muted">' + short(c.address, 8, 6) + '</span> · ' + c.pending.length + ' pending' +
+    (c.pending.length > MAX_PER_BLOCK ? ' <span class="muted">(first ' + MAX_PER_BLOCK + ' go into the next block)</span>' : '') + '</div>' +
+    '<button class="primary" data-seal="' + i + '"' + (info.valid ? '' : ' disabled title="Restore the tampered block first"') + '>Seal Block</button></div>' +
+    '<div class="table-scroll pend-table"><table class="ledger"><tbody>' + c.pending.slice(0, 60).map((t, k) =>
+      '<tr><td class="col-id">#' + (k + 1) + '</td><td class="mono">' + short(t.hash, 12, 8) + '</td><td>' + esc(t.method) + '</td><td class="mono">' + esc(t.value) + ' ETH</td><td>' + (t.failed ? '<span class="state-bad">failed tx</span>' : '') + '</td><td>' + etherscanLink(t) + '</td></tr>').join('') +
+    '</tbody></table></div></div>').join('');
+}
+const etherscanLink = t => (t.sample || t.fake || !t.orig) ? '<span class="muted">' + (t.fake ? 'fake' : 'sample') + '</span>' : '<a href="https://sepolia.etherscan.io/tx/' + t.orig + '" target="_blank" rel="noopener">View ↗</a>';
+
+function renderChain(info){
+  const strip = $('chainStrip');
+  if(!state.blocks.length){ strip.innerHTML = '<div class="empty-note" style="width:100%">No blocks yet. Seal the pending transactions of a contract to create Block 1.</div>'; $('chainNote').textContent = ''; return; }
+  strip.innerHTML = state.blocks.map((b, i) => {
+    const s = info.status[i];
+    return (i ? '<div class="chain-link" aria-hidden="true">⟵ prev hash</div>' : '') +
+      '<button class="chain-block ' + s + (i === state.sel ? ' selected' : '') + '" data-block="' + i + '">' +
+      '<div class="cb-top"><span>BLOCK ' + b.number + '</span><span class="status-pill ' + (s === 'valid' ? 'valid' : s === 'upstream' ? 'warn' : 'tampered') + '">' + STATUS_TEXT[s] + '</span></div>' +
+      '<div class="cb-name">' + esc(b.label) + '</div>' +
+      '<div class="cb-row">' + b.txs.length + ' tx · ' + ALGO_NAME[b.algo] + '</div>' +
+      '<div class="cb-row">root ' + short(b.liveRoot, 6, 4) + '</div>' +
+      '<div class="cb-row">prev ' + (b.prevHash === ZERO ? 'genesis' : short(b.prevHash, 6, 4)) + '</div>' +
+      '<div class="cb-row">hash ' + short(b.liveBlockHash, 6, 4) + '</div></button>';
+  }).join('');
+  $('chainNote').textContent = info.valid ? '' : 'Chain invalid starting at Block ' + (info.firstBad + 1) + '. Blocks after it can no longer be trusted until the block is restored.';
+}
+
+function renderSelected(info){
+  const b = state.blocks[state.sel];
+  if(!b){ $('blockCard').innerHTML = ''; renderTree(null); $('txBody').innerHTML = ''; $('txEmpty').style.display = 'block'; return; }
+  const s = info.status[state.sel];
+  $('blockCard').innerHTML = '<div class="block-card"><div class="block-grid">' +
+    '<div class="k">Block</div><div class="v">#' + b.number + ' · ' + esc(b.label) + '</div>' +
+    '<div class="k">Contract</div><div class="v">' + esc(b.address) + '</div>' +
+    '<div class="k">Previous block hash</div><div class="v">' + (b.prevHash === ZERO ? ZERO + ' (genesis)' : b.prevHash) + '</div>' +
+    '<div class="k">Timestamp</div><div class="v">' + b.timestamp + '</div>' +
+    '<div class="k">Transactions</div><div class="v">' + b.txs.length + ' · leaves: txHash used directly · ' + ALGO_NAME[b.algo] + '</div>' +
+    '<div class="k">Merkle Root (sealed)</div><div class="v">' + b.sealedRoot + '</div>' +
+    '<div class="k">Block hash (sealed)</div><div class="v">' + b.sealedBlockHash + '</div>' +
+    '<div class="k">Block status</div><div class="v"><span class="status-pill ' + (s === 'valid' ? 'valid' : s === 'upstream' ? 'warn' : 'tampered') + '">' + STATUS_TEXT[s] + '</span></div>' +
+    '</div></div>';
+  renderTree(b, currentSimHl());
+  // transaction table in sealed order, with the current state of each
+  const rows = b.sealedTxs.map((s0, pos) => {
+    const li = b.txs.findIndex(t => t.uid === s0.uid), live = b.txs[li];
+    let st = '<span class="state-ok">intact</span>', hashCell = '<span class="mono">' + short(s0.hash, 12, 8) + '</span> <button class="mini" data-full="' + s0.hash + '">Full</button>';
+    if(!live){ st = '<span class="state-bad">deleted</span>'; hashCell = '<span class="mono struck">' + short(s0.hash, 12, 8) + '</span>'; }
+    else if(live.hash !== s0.hash){ st = '<span class="state-bad">modified</span>'; hashCell = '<span class="mono state-bad">' + short(live.hash, 12, 8) + '</span> <button class="mini" data-full="' + live.hash + '">Full</button><div class="row-flag">sealed: ' + short(s0.hash, 12, 8) + '</div>'; }
+    else if(li !== pos){ st = '<span class="state-warn">moved to TX' + (li + 1) + '</span>'; }
+    return '<tr class="' + (st.indexOf('state-bad') >= 0 ? 'changed-row' : '') + '"><td class="col-id">TX' + (pos + 1) + '</td><td>' + hashCell + '</td><td>' + esc(s0.method) + '</td><td class="mono">' + esc(s0.value) + '</td><td>' + st + '</td><td>' + etherscanLink(s0) + '</td></tr>';
+  });
+  b.txs.filter(t => t.fake).forEach(t => rows.push('<tr class="changed-row"><td class="col-id">+</td><td><span class="mono state-bad">' + short(t.hash, 12, 8) + '</span></td><td>FAKE</td><td class="mono">' + esc(t.value) + '</td><td><span class="state-bad">inserted</span></td><td>' + etherscanLink(t) + '</td></tr>'));
+  $('txBody').innerHTML = rows.join('');
+  $('txEmpty').style.display = 'none';
+}
+
+function renderTamper(info){
+  const b = state.blocks[state.sel];
+  const sel = $('tamperTx'), prev = sel.value;
+  sel.innerHTML = b ? b.txs.map((t, i) => '<option value="' + i + '">TX' + (i + 1) + ' — ' + short(t.hash, 10, 6) + '</option>').join('') : '';
+  if(prev !== '' && b && Number(prev) < b.txs.length) sel.value = prev;
+  $('btnTamper').disabled = !b;
+  const tampered = b && b.liveRoot !== b.sealedRoot;
+  $('btnRestore').disabled = !b || !(tampered || b.txs.length !== b.sealedTxs.length || b.txs.some((t, i) => t.uid !== b.sealedTxs[i].uid || t.hash !== b.sealedTxs[i].hash));
+  $('rootSealed').textContent = b ? b.sealedRoot : '–';
+  $('rootLive').textContent = b ? b.liveRoot : '–';
+  $('rootLiveBox').classList.toggle('mismatch', !!tampered);
+  const v = $('verdictBox');
+  if(!b){ v.style.display = 'none'; return; }
+  v.style.display = 'block';
+  if(tampered){
+    const nxt = state.blocks[state.sel + 1];
+    v.className = 'verdict bad';
+    v.innerHTML = '❌ ROOT HASH DOES NOT MATCH · 🚨 Block ' + b.number + ' status: TAMPERED / INVALID<br><span class="muted">The changed transaction hash propagated through every parent hash on its path and altered the Merkle Root. ' +
+      (nxt ? 'Block ' + nxt.number + ' still stores the old hash of this block as its Previous Block Hash, so its link is broken too.' : 'This is the last block, so no later link is affected — but the block no longer matches its sealed header.') + '</span>';
+  } else {
+    v.className = 'verdict ok';
+    v.textContent = '✓ Current Merkle Root matches the sealed root. Block integrity intact.';
+  }
+}
+
+function renderVerifySelects(){
+  const vb = $('verifyBlock'), prev = vb.value;
+  vb.innerHTML = state.blocks.map((b, i) => '<option value="' + i + '">Block ' + b.number + ' — ' + esc(b.label) + '</option>').join('');
+  if(prev !== '' && Number(prev) < state.blocks.length) vb.value = prev;
+  else if(state.sel >= 0) vb.value = String(state.sel);
+  fillVerifyTx();
+  $('btnVerify').disabled = !state.blocks.length; $('btnLocate').disabled = !state.blocks.length;
+}
+function fillVerifyTx(){
+  const b = state.blocks[Number($('verifyBlock').value)], sel = $('verifyTx'), prev = sel.value;
+  sel.innerHTML = b ? b.sealedTxs.map((t, i) => '<option value="' + i + '">TX' + (i + 1) + ' — ' + short(t.hash, 10, 6) + '</option>').join('') : '';
+  if(prev !== '' && b && Number(prev) < b.sealedTxs.length) sel.value = prev;
+}
+
+function renderAll(){
+  const info = chainInfo();
+  renderStats(info); renderKnown(); renderPending(info); renderChain(info);
+  renderSelected(info); renderTamper(info); renderVerifySelects();
+}
+
+/* ================= Step-by-step simulation (selected block) ================= */
+function simSteps(b){
+  const L = b.liveLevels, top = L.length - 1, s = [];
+  s.push({ label: 'Step 1 — Reading the block’s transactions (hashes fetched from the contract)', hl: { maxLevel: 0, dimLeaves: true } });
+  s.push({ label: 'Step 2 — Each transaction hash becomes a leaf node', hl: { maxLevel: 0, currentLevel: 0 } });
+  for(let l = 1; l <= top; l++) s.push({ label: l === top ? 'Step ' + (l + 2) + ' — Merkle Root generated' : 'Step ' + (l + 2) + ' — Combining hash pairs with ' + ALGO_NAME[b.algo] + ' into level ' + l, hl: { maxLevel: l, currentLevel: l } });
+  s.push({ label: 'Final step — Merkle Root stored in the block header; block hash sealed', hl: { currentLevel: top } });
+  return s;
+}
+let simHl = {};
+const currentSimHl = () => simHl;
+function stopSim(){ clearInterval(state.sim.timer); state.sim.timer = null; $('btnSimPause').disabled = true; }
+function resetSim(){
+  stopSim(); state.sim.idx = -1; simHl = {};
+  const b = state.blocks[state.sel];
+  state.sim.steps = b ? simSteps(b) : [];
+  $('simProgressBar').style.width = '0%';
+  $('simStepLabel').textContent = b ? 'Ready. Press Start Simulation or step through manually.' : 'Select a block to replay its construction step by step.';
+  $('btnSimStart').disabled = !b; $('btnSimNext').disabled = !b; $('btnSimPrev').disabled = true;
+  $('btnSimStart').textContent = 'Start Simulation';
+  if(b) renderTree(b, {});
+}
+function showSimStep(i){
+  const steps = state.sim.steps; if(!steps.length) return;
+  i = Math.max(0, Math.min(steps.length - 1, i)); state.sim.idx = i;
+  simHl = steps[i].hl; renderTree(state.blocks[state.sel], simHl);
+  $('simStepLabel').textContent = steps[i].label;
+  $('simProgressBar').style.width = ((i + 1) / steps.length * 100) + '%';
+  $('btnSimPrev').disabled = i === 0; $('btnSimNext').disabled = i === steps.length - 1;
+}
+function startSim(fromSeal){
+  if(!state.blocks[state.sel]) return;
+  if(fromSeal || state.sim.idx >= state.sim.steps.length - 1 || state.sim.steps.length === 0) resetSim();
+  if(state.sim.timer) return;
+  $('btnSimStart').textContent = 'Restart'; $('btnSimPause').disabled = false;
+  showSimStep(state.sim.idx + 1);
+  state.sim.timer = setInterval(() => {
+    if(state.sim.idx >= state.sim.steps.length - 1){ stopSim(); simHl = {}; return; }
+    showSimStep(state.sim.idx + 1);
+  }, reduced ? 250 : 2300);
+}
+function selectBlock(i){
+  if(i === state.sel) return;
+  state.sel = i; state.hl = {};
+  resetSim(); renderAll();
+}
+
+function resetAll(){
+  stopSim(); state.contracts = []; state.blocks = []; state.sel = -1; state.hl = {}; state.verifyShown = false; simHl = {};
+  $('proofPanel').style.display = 'none'; $('tamperNote').textContent = ''; $('fullHashBox').style.display = 'none';
+  resetSim(); renderAll();
+}
+
+/* ================= Events ================= */
+$('btnFetch').addEventListener('click', doFetch);
+$('btnRefresh').addEventListener('click', doRefresh);
+$('btnRefreshAll').addEventListener('click', doRefreshAll);
+$('btnSample').addEventListener('click', async () => { const c = await loadSample(); setStatus('✓ Sample contract “' + c.label + '” loaded into the mempool.', 'ok'); renderAll(); });
+$('btnReset').addEventListener('click', resetAll);
+$('knownContracts').addEventListener('click', e => {
+  const i = e.target.dataset && e.target.dataset.contract; if(i === undefined) return;
+  const c = state.contracts[Number(i)]; $('inLabel').value = c.label; $('inAddress').value = c.address;
+});
+$('pendingBox').addEventListener('click', e => { const i = e.target.dataset && e.target.dataset.seal; if(i !== undefined) sealBlock(Number(i)); });
+$('chainStrip').addEventListener('click', e => { const el = e.target.closest('[data-block]'); if(el) selectBlock(Number(el.dataset.block)); });
+$('txBody').addEventListener('click', e => { const h = e.target.dataset && e.target.dataset.full; if(h){ const box = $('fullHashBox'); box.style.display = 'block'; box.textContent = 'Full transaction hash: ' + h; } });
+$('btnTamper').addEventListener('click', tamperSelected);
+$('btnRestore').addEventListener('click', restoreSelected);
+$('verifyBlock').addEventListener('change', fillVerifyTx);
+$('btnVerify').addEventListener('click', () => runVerify(Number($('verifyBlock').value), Number($('verifyTx').value)));
+$('btnLocate').addEventListener('click', locateAndVerify);
+$('btnSimStart').addEventListener('click', () => { if(state.sim.timer){ stopSim(); return; } startSim(false); });
+$('btnSimPause').addEventListener('click', stopSim);
+$('btnSimNext').addEventListener('click', () => { stopSim(); showSimStep(state.sim.idx + 1); });
+$('btnSimPrev').addEventListener('click', () => { stopSim(); showSimStep(state.sim.idx - 1); });
+$('btnSimReset').addEventListener('click', () => { resetSim(); renderAll(); });
+$('algoSel').addEventListener('change', () => renderStats(chainInfo()));
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { const b = state.blocks[state.sel]; if(b) renderTree(b, simHl); }, 200); });
+
+renderAll(); resetSim();
+})();
+</script>
+</body>
+</html>
